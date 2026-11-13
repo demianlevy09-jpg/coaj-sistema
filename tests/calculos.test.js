@@ -128,3 +128,38 @@ test('distribuidora mes por mes: los meses suman el saldo total', async () => {
   assert.equal(Math.round(meses[0].saldo + meses[1].saldo), Math.round(total));
   assert.equal(Math.round(meses[1].saldoAcum), Math.round(total));
 });
+
+// v101: el resumen impreso muestra el consumo como NewsPaper: cantidad · publicación (días) · precio · importe, con los días del mes
+test('resumen detallado: líneas por días y precio, días del mes y días sin entrega', () => {
+  const L = id => JSON.parse(app(`JSON.stringify(consumoMes(__cli(${id}),2026,8).agg)`));
+  // cliente 1: CLARIN Lu–Vi, aumento el 15/09 → dos líneas; el 07/09 feriado sin diario
+  const c1 = L(1).CLARIN;
+  assert.deepEqual(c1.lineas.map(l => [l.dias, l.n, l.p, l.tot, l.fechas]), [
+    ['Lun a Vie', 9, 1500, 13500, '1–4, 8–11, 14'],
+    ['Lun a Vie', 12, 1700, 20400, '15–18, 21–25, 28–30']
+  ]);
+  assert.equal(c1.sin, '7 (feriado sin diario)');
+  // cliente 3: CLARIN sábado y domingo tienen precio distinto → una línea cada uno
+  assert.deepEqual(L(3).CLARIN.lineas.map(l => [l.dias, l.n, l.p, l.tot, l.fechas]), [
+    ['Sáb', 4, 2000, 8000, '5, 12, 19, 26'],
+    ['Dom', 4, 3000, 12000, '6, 13, 20, 27']
+  ]);
+  // cliente 4: LA NACION domingo, suspendido del 10 al 20/09
+  const c4 = L(4)['LA NACION'];
+  assert.deepEqual(c4.lineas.map(l => [l.dias, l.n, l.p, l.tot, l.fechas]), [['Dom', 2, 3500, 7000, '6, 27']]);
+  assert.equal(c4.sin, '13, 20 (suspendido)');
+  // cliente 9: dos ejemplares cada sábado
+  assert.deepEqual(L(9)['LA NACION'].lineas.map(l => [l.dias, l.n, l.p, l.tot]), [['Sáb', 8, 2200, 17600]]);
+  // las líneas suman lo mismo que el total de la publicación
+  for (const id of [1, 3, 4, 6, 7, 9, 10]) for (const [pub, a] of Object.entries(L(id)))
+    assert.equal(a.lineas.reduce((n, l) => n + l.tot, 0), a.tot, `cliente ${id} ${pub}`);
+});
+
+test('días de la semana y del mes en texto', () => {
+  assert.equal(app(`diasTxt(new Set([0,1,2,3,4]))`), 'Lun a Vie');
+  assert.equal(app(`diasTxt(new Set([3,4]))`), 'Jue y Vie');
+  assert.equal(app(`diasTxt(new Set([0,2,4]))`), 'Lun, Mié y Vie');
+  assert.equal(app(`diasTxt(new Set([0,1,2,3,4,5,6]))`), 'todos los días');
+  assert.equal(app(`diasTxt(new Set([7]))`), 'feriados');
+  assert.equal(app(`rangosDias(new Set([1,2,8,9,10,11,20]))`), '1, 2, 8–11, 20');
+});

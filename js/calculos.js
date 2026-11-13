@@ -175,11 +175,17 @@ function cuentaDistPorMes(distId){
 function consumoMes(c,y,m){ // misma regla que devengoDe (via C): suscripciones vigentes + altas cargadas acá − suspensiones − feriados
   const ini=new Date(y,m,1,12), fin=new Date(y,m+1,0,12); // mediodía: toISOString da el mismo día en cualquier huso
   const agg={}; let sinPrecioN=0;
+  // v101: además del total por publicación, el detalle para el resumen impreso: líneas por días de la semana y precio
+  // (cantidad × precio unitario = importe, con los días del mes en que se entregó) y los días que no se entregó (suspensión, feriado)
+  const L={}, SIN={};
+  const lin=(k,lab,p,q,dia)=>{ const g=(L[k]=L[k]||{}), o=(g[p||0]=g[p||0]||{d:new Set(),p:p||0,n:0,tot:0,sp:0,f:new Set()}); o.d.add(lab); o.n+=q; if(p)o.tot+=p*q; else o.sp++; o.f.add(+dia.slice(8,10)); };
+  const sinE=(k,dia,por)=>{ const g=(SIN[k]=SIN[k]||{}); (g[por]=g[por]||new Set()).add(+dia.slice(8,10)); };
   const items=c.subs.filter(x=>x[2]==='C'&&vigenteAlgunDia(x,DEV0)).map(x=>({t:x[0],days:FD(x[1]),desde:(x[4]||'').slice(0,10),hasta:x[3]==='V'?'':x[3].slice(0,10),q:Math.abs(x[5])||1,alta:altaDe(x)}));
+  const vig=(x,dia)=>!(x.desde&&x.desde>dia)&&!(x.hasta&&x.hasta<=dia);
   let dd=new Date(ini);
   while(dd<=fin){
     const dia=dd.toISOString().slice(0,10), wd=(dd.getDay()+6)%7;
-    if(feriadoTotal(dia)){dd.setDate(dd.getDate()+1);continue;}
+    if(feriadoTotal(dia)){ if(dia>=DEV0) for(const x of items) if(x.days&&x.days.includes(wd)&&vig(x,dia)) sinE(x.t,dia,'feriado sin diario'); dd.setDate(dd.getDate()+1);continue;}
     if(dia<DEV0){ // meses anteriores al devengo automático: reconstrucción con las suscripciones de NewsPaper vigentes ese día (como hasta v56)
       for(const x of c.subs){
         if(x[2]!=='C')continue;
@@ -187,8 +193,8 @@ function consumoMes(c,y,m){ // misma regla que devengoDe (via C): suscripciones 
         const desde=(x[4]||'').slice(0,10), hasta=x[3]==='V'?'9999':(x[3]||'');
         if(!desde||desde>dia||hasta<=dia)continue; // hasta exclusivo
         if(!tocaDia(FD(x[1]),wd,dia))continue;
-        const p=precioDe(x[0],wd,dia), k=x[0], qn=Math.abs(x[5])||1;
-        agg[k]=agg[k]||{n:0,tot:0,sp:0}; agg[k].n+=qn;
+        const p=precioDe(x[0],wd,dia), k=x[0], qn=Math.abs(x[5])||1, dz=FD(x[1]);
+        agg[k]=agg[k]||{n:0,tot:0,sp:0}; agg[k].n+=qn; lin(k,dz.includes(wd)?wd:7,p,qn,dia);
         if(p)agg[k].tot+=p*qn; else {agg[k].sp++;sinPrecioN++;}
       }
       dd.setDate(dd.getDate()+1);continue;
@@ -197,18 +203,41 @@ function consumoMes(c,y,m){ // misma regla que devengoDe (via C): suscripciones 
       if(!tocaDia(x.days,wd,dia))continue;
       if(x.desde&&x.desde>dia)continue;
       if(x.hasta&&x.hasta<=dia)continue;
-      if(!feriadoSale(dia,x.t))continue;
-      if(suspendida(c.id,x.t,dia,null,x.alta))continue;
+      if(!feriadoSale(dia,x.t)){ sinE(x.t,dia,'feriado sin diario'); continue; }
+      if(suspendida(c.id,x.t,dia,null,x.alta)){ sinE(x.t,dia,'suspendido'); continue; }
       const p=precioDe(x.t,wd,dia);
       const k=x.t;
       agg[k]=agg[k]||{n:0,tot:0,sp:0};
-      agg[k].n+=x.q;
+      agg[k].n+=x.q; lin(k,x.days.includes(wd)?wd:7,p,x.q,dia);
       if(p)agg[k].tot+=p*x.q; else {agg[k].sp++;sinPrecioN++;}
     }
     dd.setDate(dd.getDate()+1);
   }
   let tot=0; Object.values(agg).forEach(a=>tot+=a.tot);
+  for(const k in agg){
+    agg[k].lineas=Object.values(L[k]||{}).sort((a,b)=>Math.min(...a.d)-Math.min(...b.d)||Math.min(...a.f)-Math.min(...b.f))
+      .map(o=>({dias:diasTxt(o.d),n:o.n,p:o.p,tot:o.tot,sp:o.sp,fechas:rangosDias(o.f)}));
+    // días que no se entregó, sin contar los que sí se entregó por otra suscripción de la misma publicación
+    const ent=new Set(); (agg[k].lineas.length?Object.values(L[k]):[]).forEach(o=>o.f.forEach(d=>ent.add(d)));
+    const sn=SIN[k]?Object.entries(SIN[k]).map(([por,set])=>[por,new Set([...set].filter(d=>!ent.has(d)))]).filter(([,set])=>set.size):[];
+    if(sn.length) agg[k].sin=sn.map(([por,set])=>rangosDias(set)+' ('+por+')').join(' · ');
+  }
   return {agg,tot,sinPrecio:sinPrecioN};
+}
+// "Lun a Vie", "Sáb y Dom", "Dom", "Lun, Mié y Vie", "Todos los días", "… y feriados"
+const DIAS_RES=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+function diasTxt(s){
+  const a=[...s].sort((x,y)=>x-y), w=a.filter(x=>x<7), fer=a.includes(7); let t;
+  if(w.length===7) t='todos los días';
+  else if(w.length>=3&&w[w.length-1]-w[0]===w.length-1) t=DIAS_RES[w[0]]+' a '+DIAS_RES[w[w.length-1]];
+  else t=w.map(x=>DIAS_RES[x]).join(', ').replace(/, ([^,]*)$/,' y $1');
+  return fer?(t?t+' y feriados':'feriados'):t;
+}
+// días del mes: 1, 8, 15 · tres o más seguidos van como rango: 1–4, 8–11
+function rangosDias(s){
+  const a=[...s].sort((x,y)=>x-y), out=[];
+  for(let i=0;i<a.length;){ let j=i; while(j+1<a.length&&a[j+1]===a[j]+1) j++; out.push(j-i>=2?a[i]+'–'+a[j]:a.slice(i,j+1).join(', ')); i=j+1; }
+  return out.join(', ');
 }
 function desglose(cid,fliq){
   const c=C.find(x=>x.id===cid); if(!c)return '<div class="mini">?</div>';

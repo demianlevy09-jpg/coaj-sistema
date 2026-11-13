@@ -270,6 +270,22 @@ input[type=date]{min-width:0;max-width:100%}
 .res.c2 .cl{margin-bottom:1mm}
 .res.c2 .ult,.res.c2 .ley{font-size:7.5pt;margin-top:.5mm}
 .res.c3{height:auto;min-height:86mm;overflow:visible}
+/* v101: consumo detallado (cantidad · publicación (días) · precio · importe, con los días del mes) */
+.res tr.det>td{text-align:left;white-space:normal}
+.res table.dt{width:100%;border-collapse:collapse;font-size:9pt;margin:.2mm 0 .8mm}
+.res .dt td{padding:.25mm 0;vertical-align:baseline}
+.res .dt td.q{width:10mm;text-align:right;padding-right:2.5mm;white-space:nowrap}
+.res .dt td.pu{text-align:right;white-space:nowrap;padding:.25mm 3mm}
+.res .dt tr.dh td{font-size:7.5pt;color:#444;border-bottom:.5px solid #888;padding-bottom:.3mm}
+.res .dt .fx{font-size:8pt;color:#333}
+.res .dt tr.sx td{font-size:8pt;color:#333;font-style:italic;padding-top:0}
+.res .dt tr.sx td:last-child{text-align:left;white-space:normal}
+.res.c1 table.dt{font-size:8.4pt}
+.res.c1 .dt .fx,.res.c1 .dt tr.sx td{font-size:7.4pt}
+.res.c1 .dt td:not(.pu){padding-top:.1mm;padding-bottom:.1mm}
+.res.c2 table.dt{font-size:7.9pt}
+.res.c2 .dt tr.dh td{font-size:6.8pt}
+.res.c2 .dt .fx,.res.c2 .dt tr.sx td{font-size:7pt}
 select.apagado{opacity:.45}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
