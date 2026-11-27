@@ -28,10 +28,6 @@ function pintarNovedades(){
     <div class="fchips" style="margin-top:0">${NTIPOS.map(t=>`<button class="fch${NTIPO===t[0]?' on':''}" data-nt="${t[0]}">${t[1]}</button>`).join('')}</div>
     <div id="nform"></div>
   </div>
-  <div class="sec"><span class="dot"></span>Novedades cargadas</div>
-  <div class="filtros"><select id="nfil" style="max-width:220px"><option value="">Tipo: todas</option><option>Alta</option><option>Baja</option><option>Suspensión</option><option>Reanudación</option></select>
-  <input id="nft" type="search" placeholder="Buscar cliente o publicación…" style="margin-top:0"></div>
-  <div class="card" id="nlist"></div>
   <div class="sec amb"><span class="dot"></span>Feriados</div>
   <div class="card"><div class="mini" style="margin-bottom:6px">Lo que no sale un feriado no se devenga: ni al cliente ni comisión de la distribuidora. Podés cargar el día entero sin diario, o marcar qué diarios no salen y el resto se reparte normal.</div>
     <div class="grid2"><div><label>Fecha</label><input id="fefec" type="date"></div><div><label>Motivo</label><input id="fedet" placeholder="ej: feriado nacional, paro"></div></div>
@@ -39,7 +35,11 @@ function pintarNovedades(){
     <div id="fepubs" hidden><label>Marcá los que <b>NO</b> salen ese día <span class="mini">(ninguno marcado = salen todos; los demás se reparten normal y también reciben los que tienen "Fer")</span></label><div class="dias diasel" style="flex-wrap:wrap" id="fepubsel">${pubsDelPadron().map(pn=>`<div class="dia" data-fepub="${pn}" style="width:auto;padding:0 10px">${pn}</div>`).join('')}</div></div>
     <button class="btn chico" id="feok">Agregar feriado</button>
     <div style="margin-top:8px">${[...LIVE.feriados].sort((a,b)=>(b.f||'').localeCompare(a.f||'')).map(r=>`<div class="mov"><span class="f">${fecha(r.f)}</span><span class="t">${r.d||''}${r.d?' · ':''}${r.sp==null?'<span class="mini">sin diario</span>':(r.sp.length?'<span class="mini">con diario · no sale: '+r.sp.join(', ')+'</span>':'<span class="mini">con diario · salen todos</span>')}</span><button class="del" data-feid="${r.id}">✕</button></div>`).join('')||'<div class="mini">Ningún feriado cargado.</div>'}</div>
-  </div>`;
+  </div>
+  <div class="sec"><span class="dot"></span>Novedades cargadas</div>
+  <div class="filtros"><select id="nfil" style="max-width:220px"><option value="">Tipo: todas</option><option>Alta</option><option>Baja</option><option>Suspensión</option><option>Reanudación</option></select>
+  <input id="nft" type="search" placeholder="Buscar cliente o publicación…" style="margin-top:0"></div>
+  <div class="card" id="nlist"></div>`;
   pintarNForm();
   window.pintaN=function(){
     const ft=$('nfil').value,q=norm($('nft').value);
