@@ -82,10 +82,11 @@ function pintarDist(){
 async function addFeriado(){
   const f=$('fefec').value; if(!f){toast('Poné la fecha');return;}
   if(FER.has(f)){toast('Ese día ya está cargado (borralo y volvé a cargarlo si querés cambiarlo)');return;}
-  const parcial=!!document.querySelector('.fch[data-femodo="parcial"].on');
-  const sp=parcial?[...document.querySelectorAll('#fepubsel .dia.on')].map(x=>x.dataset.fepub):null;
+  // v103: se marcan los que SÍ salen; en la base va la lista de los que NO salen (null = ninguno marcado = sin diario)
+  const sel=[...document.querySelectorAll('#fepubsel .dia.on')].map(x=>x.dataset.fepub);
+  const sp=sel.length?pubsDelPadron().filter(p=>!sel.includes(p)):null;
   const r={id:nid(),ts:new Date().toISOString(),f,d:$('fedet').value||'',sp};
-  try{ await guardar('feriados',[...LIVE.feriados,r]); SCACHE={}; toast('Feriado guardado ✓'); pintarNovedades(); }catch(e){toast('Error: '+((e&&e.message)||e));}
+  try{ await guardar('feriados',[...LIVE.feriados,r]); SCACHE={}; toast('Feriado guardado ✓ · '+(sel.length?'sale: '+sel.join(', '):'sin diario, no sale nada')); pintarNovedades(); }catch(e){toast('Error: '+((e&&e.message)||e));}
 }
 async function borrarFeriado(id){
   if(!confirm('¿Borrar este feriado?'))return;

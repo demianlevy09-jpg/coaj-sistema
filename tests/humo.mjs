@@ -85,6 +85,15 @@ for (const [nombre, vp] of [['escritorio', { width: 1280, height: 900 }], ['tele
       const rs = (await sb.from('resumenes').select('*')).data.filter(x => x.cliente_id === 1); window.print = pr; LIVE.movs.pop();
       return [ok1, rs.length, rs.filter(x => !x.anulado).length, rs.find(x => !x.anulado).cobros - cob0]; });
     if (!r[0] || r[1] !== 2 || r[2] !== 1 || Math.round(r[3]) !== 777) errores.push(`[${nombre}] resumen: no entra o no se rehízo (${r})`); }
+  // v103: feriados. Ninguno marcado = sin diario; se marcan los que SÍ salen y se guarda la lista de los que NO salen
+  { await page.evaluate(() => { ver('novedades'); PINTAR.novedades(); });
+    const marcados0 = await page.locator('#fepubsel .dia.on').count();
+    await page.fill('#fefec', '2026-10-12'); await page.click('#feok'); await page.waitForTimeout(150);
+    await page.fill('#fefec', '2026-12-08'); await page.locator('#fepubsel .dia[data-fepub="LA NACION"]').click(); await page.click('#feok'); await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const f = d => LIVE.feriados.find(x => x.f === d) || {}; const sp = f('2026-12-08').sp || [];
+      return [f('2026-10-12').sp === null, sp.length === pubsDelPadron().length - 1 && !sp.includes('LA NACION'), feriadoSale('2026-12-08', 'LA NACION'), feriadoSale('2026-12-08', 'CLARIN'), feriadoTotal('2026-10-12')]; });
+    if (marcados0 || !r[0] || !r[1] || !r[2] || r[3] || !r[4]) errores.push(`[${nombre}] feriados: el formulario no guarda "sale solo lo marcado" (${marcados0}, ${r})`);
+    if (capturas) await page.screenshot({ path: `${capturas}/${nombre}-feriados.png`, fullPage: true }); }
   await page.close();
 }
 await browser.close();

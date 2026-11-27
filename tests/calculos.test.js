@@ -163,3 +163,12 @@ test('días de la semana y del mes en texto', () => {
   assert.equal(app(`diasTxt(new Set([7]))`), 'feriados');
   assert.equal(app(`rangosDias(new Set([1,2,8,9,10,11,20]))`), '1, 2, 8–11, 20');
 });
+
+test('feriados (v103): se marcan los que SÍ salen y en pantalla se cuenta por la positiva', () => {
+  assert.equal(app(`feriadoTxt(null)`), 'sin diario');
+  assert.equal(app(`feriadoTxt([])`), 'con diario · salen todos');
+  // en la base va la lista de los que NO salen: todo el padrón menos lo marcado
+  assert.equal(app(`feriadoTxt(pubsDelPadron().filter(p=>p!=='LA NACION'))`), 'con diario · sale solo: LA NACION');
+  // un feriado así entrega solo lo marcado
+  assert.equal(app(`(()=>{const sp=pubsDelPadron().filter(p=>p!=='LA NACION');FER.add('2026-09-23');FERP['2026-09-23']=sp.map(norm);const r=[feriadoSale('2026-09-23','LA NACION'),feriadoSale('2026-09-23','CLARIN')].join();FER.delete('2026-09-23');delete FERP['2026-09-23'];return r;})()`), 'true,false');
+});

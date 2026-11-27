@@ -44,7 +44,6 @@ document.addEventListener('click',function(e){
   if(e.target.closest('#pf-cancel')){const f=$('sform');if(f)f.innerHTML='';if(PSEL)abrirProd(PSEL,true);return;}
   if(e.target.closest('#pf-baja')){bajaProd(parseInt(e.target.closest('#pf-baja').dataset.pid));return;}
   if(e.target.closest('#nedit-cancel')){NEDIT=null;pintarNForm();return;}
-  if(fch&&fch.dataset.femodo){document.querySelectorAll('.fch[data-femodo]').forEach(x=>x.classList.toggle('on',x===fch));$('fepubs').hidden=fch.dataset.femodo!=='parcial';return;}
   if(fch&&fch.dataset.nt){NEDIT=null;NTIPO=fch.dataset.nt;document.querySelectorAll('.fch[data-nt]').forEach(x=>x.classList.toggle('on',x.dataset.nt===NTIPO));pintarNForm();return;}
   if(e.target.closest('#fcancel')){const f=$('fform');if(f)f.innerHTML='';return;}
   if(e.target.closest('[data-nborrar]')){const x=e.target.closest('[data-nborrar]');borrarNota(parseInt(x.dataset.cli),parseInt(x.dataset.nborrar));return;}

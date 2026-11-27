@@ -9,6 +9,15 @@ function pubsDelPadron(){
   C.filter(c=>c.act).forEach(c=>{ c.subs.filter(x=>x[3]==='V').forEach(x=>{cnt[x[0]]=(cnt[x[0]]||0)+1;}); });
   return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
 }
+// v103: texto de un feriado. En la base se guarda la lista de los que NO salen (null = sin diario, [] = salen todos);
+// en pantalla se cuenta por la positiva ("sale solo: …") cuando es lo más corto.
+function feriadoTxt(sp){
+  if(sp==null) return 'sin diario';
+  if(!sp.length) return 'con diario · salen todos';
+  const no=sp.map(norm), salen=pubsDelPadron().filter(p=>!no.includes(norm(p)));
+  if(!salen.length) return 'con diario · no sale ninguno de los del padrón';
+  return 'con diario · '+(salen.length<=sp.length?'sale solo: '+salen.join(', '):'no sale: '+sp.join(', '));
+}
 function pintarNovedades(){
   const rows=[...LIVE.novedades].sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));
   const hoy=hoyISO(), mes=hoy.slice(0,7);
@@ -29,12 +38,11 @@ function pintarNovedades(){
     <div id="nform"></div>
   </div>
   <div class="sec amb"><span class="dot"></span>Feriados</div>
-  <div class="card"><div class="mini" style="margin-bottom:6px">Lo que no sale un feriado no se devenga: ni al cliente ni comisión de la distribuidora. Podés cargar el día entero sin diario, o marcar qué diarios no salen y el resto se reparte normal.</div>
+  <div class="card"><div class="mini" style="margin-bottom:6px">Lo que no sale un feriado no se devenga: ni al cliente ni comisión de la distribuidora. Por defecto un feriado es sin diario (no sale nada): marcá los que <b>SÍ</b> salen ese día y solo esos se reparten y se cobran.</div>
     <div class="grid2"><div><label>Fecha</label><input id="fefec" type="date"></div><div><label>Motivo</label><input id="fedet" placeholder="ej: feriado nacional, paro"></div></div>
-    <div class="fchips" style="margin-top:8px"><button class="fch on" data-femodo="total">Sin diario (no sale nada)</button><button class="fch" data-femodo="parcial">Con diario</button></div>
-    <div id="fepubs" hidden><label>Marcá los que <b>NO</b> salen ese día <span class="mini">(ninguno marcado = salen todos; los demás se reparten normal y también reciben los que tienen "Fer")</span></label><div class="dias diasel" style="flex-wrap:wrap" id="fepubsel">${pubsDelPadron().map(pn=>`<div class="dia" data-fepub="${pn}" style="width:auto;padding:0 10px">${pn}</div>`).join('')}</div></div>
+    <div id="fepubs" style="margin-top:8px"><label>¿Qué sale ese día? Marcá los que <b>SÍ</b> salen <span class="mini">(ninguno marcado = feriado sin diario, no sale nada; los que tienen "Fer" reciben solo lo marcado)</span></label><div class="dias diasel" style="flex-wrap:wrap" id="fepubsel">${pubsDelPadron().map(pn=>`<div class="dia" data-fepub="${pn}" style="width:auto;padding:0 10px">${pn}</div>`).join('')}</div></div>
     <button class="btn chico" id="feok">Agregar feriado</button>
-    <div style="margin-top:8px">${[...LIVE.feriados].sort((a,b)=>(b.f||'').localeCompare(a.f||'')).map(r=>`<div class="mov"><span class="f">${fecha(r.f)}</span><span class="t">${r.d||''}${r.d?' · ':''}${r.sp==null?'<span class="mini">sin diario</span>':(r.sp.length?'<span class="mini">con diario · no sale: '+r.sp.join(', ')+'</span>':'<span class="mini">con diario · salen todos</span>')}</span><button class="del" data-feid="${r.id}">✕</button></div>`).join('')||'<div class="mini">Ningún feriado cargado.</div>'}</div>
+    <div style="margin-top:8px">${[...LIVE.feriados].sort((a,b)=>(b.f||'').localeCompare(a.f||'')).map(r=>`<div class="mov"><span class="f">${fecha(r.f)}</span><span class="t">${r.d||''}${r.d?' · ':''}<span class="mini">${feriadoTxt(r.sp)}</span></span><button class="del" data-feid="${r.id}">✕</button></div>`).join('')||'<div class="mini">Ningún feriado cargado.</div>'}</div>
   </div>
   <div class="sec"><span class="dot"></span>Novedades cargadas</div>
   <div class="filtros"><select id="nfil" style="max-width:220px"><option value="">Tipo: todas</option><option>Alta</option><option>Baja</option><option>Suspensión</option><option>Reanudación</option></select>
